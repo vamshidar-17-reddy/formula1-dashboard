@@ -4,6 +4,12 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+// On Windows, git/gh are often installed outside PATH.
+if (process.platform === 'win32') {
+  const extra = ['C:\\Program Files\\Git\\cmd', 'C:\\Program Files\\GitHub CLI'];
+  process.env.PATH = [...extra, process.env.PATH || ''].join(path.delimiter);
+}
+
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.join(root, 'dist');
 
@@ -20,7 +26,7 @@ const repoName = process.env.GITHUB_REPOSITORY
   || (origin.match(/github\.com[:/]([^/]+\/[^/.]+)/)?.[1] || '');
 
 console.log(`Building for GitHub Pages${repoName ? ` (${repoName})` : ''}…`);
-execFileSync('npm', ['run', 'build'], {
+execFileSync(process.execPath, [path.join(root, 'node_modules', 'vite', 'bin', 'vite.js'), 'build'], {
   cwd: root,
   stdio: 'inherit',
   env: { ...process.env, GITHUB_ACTIONS: 'true', GITHUB_REPOSITORY: repoName || 'owner/formula1-dashboard' },

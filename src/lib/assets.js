@@ -3,7 +3,13 @@ const BASE = import.meta.env.BASE_URL || '/';
 export function asset(path) {
   if (!path) return null;
   if (/^https?:\/\//i.test(path)) return path;
-  return `${BASE}${String(path).replace(/^\/+/, '')}`;
+  const clean = String(path).replace(/^\/+/, '');
+  // Paths resolved by asset() earlier (e.g. HERO, FALLBACK_DRIVER) must not get BASE twice.
+  const baseSeg = BASE.replace(/^\/+|\/+$/g, '');
+  if (baseSeg && clean.startsWith(`${baseSeg}/`)) {
+    return `${BASE}${clean.slice(baseSeg.length + 1)}`;
+  }
+  return `${BASE}${clean}`;
 }
 
 export const FALLBACK_DRIVER = asset('images/drivers/fallback-driver.svg');
