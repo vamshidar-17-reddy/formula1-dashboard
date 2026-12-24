@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 280">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#262626"/>
+      <stop offset="100%" stop-color="#0b0b0b"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#e8002d"/>
+      <stop offset="100%" stop-color="#8c001b"/>
+    </linearGradient>
+  </defs>
+  <rect width="240" height="280" fill="url(#bg)"/>
+  <path d="M0 275 L240 275" stroke="#e8002d" stroke-width="4" opacity="0.7"/>
+  <circle cx="120" cy="102" r="42" fill="#404040"/>
+  <path d="M40 275 C40 200 74 168 120 168 C166 168 200 200 200 275 Z" fill="#404040"/>
+  <path d="M92 102 L120 88 L148 102 L140 116 L100 116 Z" fill="url(#accent)" opacity="0.9"/>
+  <text x="120" y="258" text-anchor="middle" font-family="Arial,sans-serif" font-size="13" font-weight="700" letter-spacing="2" fill="#a3a3a3">F1 DRIVER</text>
+</svg>
