@@ -1,0 +1,141 @@
+{
+  "generatedAt": "2026-12-24T15:44:50.536Z",
+  "availableSeasons": [
+    2026,
+    2025,
+    2024,
+    2023,
+    2022
+  ],
+  "nextRace": {
+    "season": 2027,
+    "meetingKey": 1310,
+    "raceName": "Bahrain Grand Prix",
+    "officialName": "FORMULA 1 GULF AIR BAHRAIN GRAND PRIX 2027",
+    "country": "Bahrain",
+    "countryCode": "BRN",
+    "countryFlag": "/images/flags/BRN.png",
+    "location": "Bahrain",
+    "circuitName": "Sakhir",
+    "circuitImage": "/images/circuits/sakhir.png",
+    "sessions": {
+      "Practice 1": "2027-03-12T11:30:00+00:00",
+      "Sprint Qualifying": "2027-03-12T15:30:00+00:00",
+      "Sprint": "2027-03-13T12:00:00+00:00",
+      "Qualifying": "2027-03-13T16:00:00+00:00",
+      "Race": "2027-03-14T15:00:00+00:00"
+    },
+    "dateStart": "2027-03-12T11:30:00+00:00",
+    "dateEnd": "2027-03-14T17:00:00+00:00"
+  },
+  "latestSession": {
+    "session_key": 11436,
+    "session_type": "Race",
+    "session_name": "Race",
+    "date_start": "2026-12-06T13:00:00+00:00",
+    "date_end": "2026-12-06T15:00:00+00:00",
+    "meeting_key": 1302,
+    "circuit_key": 70,
+    "circuit_short_name": "Yas Marina Circuit",
+    "country_key": 21,
+    "country_code": "UAE",
+    "country_name": "United Arab Emirates",
+    "location": "Yas Marina",
+    "gmt_offset": "04:00:00",
+    "year": 2026,
+    "is_cancelled": false
+  },
+  "liveTimingSnapshotSessionKey": 11436,
+  "sources": {
+    "openf1": "https://api.openf1.org/v1",
+    "standings": "https://f1api.dev/api",
+    "news": "https://www.formula1.com/en/latest/all.xml",
+    "media": "https://media.formula1.com"
+  },
+  "teamMeta": {
+    "mercedes": {
+      "principal": "Toto Wolff",
+      "short": "Mercedes",
+      "color": "#27F4D2",
+      "logo": "images/teams/mercedes.webp",
+      "car": "images/cars/mercedes.webp"
+    },
+    "ferrari": {
+      "principal": "Frédéric Vasseur",
+      "short": "Ferrari",
+      "color": "#E8002D",
+      "logo": "images/teams/ferrari.webp",
+      "car": "images/cars/ferrari.webp"
+    },
+    "red_bull": {
+      "principal": "Laurent Mekies",
+      "short": "Red Bull Racing",
+      "color": "#3671C6",
+      "logo": "images/teams/red_bull.webp",
+      "car": "images/cars/red_bull.webp"
+    },
+    "mclaren": {
+      "principal": "Andrea Stella",
+      "short": "McLaren",
+      "color": "#FF8000",
+      "logo": "images/teams/mclaren.webp",
+      "car": "images/cars/mclaren.webp"
+    },
+    "racingbulls": {
+      "principal": "Alan Permane",
+      "short": "Racing Bulls",
+      "color": "#6692FF",
+      "logo": "images/teams/racingbulls.webp",
+      "car": "images/cars/racingbulls.webp"
+    },
+    "alpine": {
+      "principal": "Flavio Briatore",
+      "short": "Alpine",
+      "color": "#00A1E8",
+      "logo": "images/teams/alpine.webp",
+      "car": "images/cars/alpine.webp"
+    },
+    "haas": {
+      "principal": "Ayao Komatsu",
+      "short": "Haas F1 Team",
+      "color": "#B6BABD",
+      "logo": "images/teams/haas.webp",
+      "car": "images/cars/haas.webp"
+    },
+    "audi": {
+      "principal": "Jonathan Wheatley",
+      "short": "Audi",
+      "color": "#F50537",
+      "logo": "images/teams/audi.webp",
+      "car": "images/cars/audi.webp"
+    },
+    "williams": {
+      "principal": "James Vowles",
+      "short": "Williams",
+      "color": "#64C4FF",
+      "logo": "images/teams/williams.webp",
+      "car": "images/cars/williams.webp"
+    },
+    "aston_martin": {
+      "principal": "Andy Cowell",
+      "short": "Aston Martin",
+      "color": "#229971",
+      "logo": "images/teams/aston_martin.webp",
+      "car": "images/cars/aston_martin.webp"
+    },
+    "cadillac": {
+      "principal": "Graeme Lowdon",
+      "short": "Cadillac",
+      "color": "#C4A35A",
+      "logo": "images/teams/cadillac.webp",
+      "car": "images/cars/cadillac.webp"
+    },
+    "rb": {
+      "principal": "Alan Permane",
+      "short": "Racing Bulls",
+      "color": "#6692FF",
+      "logo": "images/teams/rb.webp",
+      "car": "images/cars/rb.webp"
+    }
+  }
+}
