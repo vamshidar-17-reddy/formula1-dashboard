@@ -277,7 +277,7 @@ function Shell() {
             <span>· FORMULA 1 DASHBOARD · Not affiliated with Formula 1®</span>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <span>Data: OpenF1 · f1api.dev · formula1.com</span>
+            <span>Data: OpenF1 · f1api.dev · Jolpica · formula1.com</span>
             {meta?.generatedAt && <span>Snapshot: {fmtDate(meta.generatedAt)}</span>}
           </div>
         </footer>

@@ -2,7 +2,6 @@ import React, { useMemo, useState } from 'react';
 import { CalendarDays, Clock, Flag, MapPin, Trophy, Filter, Search, ChevronRight, Timer, Gauge } from 'lucide-react';
 import { useF1 } from '../lib/dataContext';
 import { fmtDate, fmtDateTime, fmtTime, fmtUtc, statusStyle } from '../lib/format';
-import { FALLBACK_DRIVER } from '../lib/assets';
 import { SectionHeading, Badge, StatusBadge, Img, EmptyState, Modal, DriverPortrait, TeamLogo, CountryFlag } from '../components/UI';
 
 const TABS = [
@@ -217,7 +216,7 @@ export default function Schedule({ tab = 'calendar' }) {
                         <td className="font-display font-black text-lg" style={{ color: x.position === 1 ? 'var(--gold)' : x.position === 2 ? 'var(--silver)' : x.position === 3 ? 'var(--bronze)' : 'var(--muted)' }}>P{x.position ?? '—'}</td>
                         <td>
                           <div className="flex items-center gap-2">
-                            <DriverPortrait driver={d || { image: FALLBACK_DRIVER, teamColour: team?.color }} className="w-8 h-10" glow={false} />
+                            <DriverPortrait driver={{ name: d?.name || x.name, image: d?.image ?? null, number: d?.number ?? x.number, teamColour: team?.color }} className="w-8 h-10" glow={false} />
                             <span className="font-semibold text-sm">{d?.name || x.name}</span>
                           </div>
                         </td>

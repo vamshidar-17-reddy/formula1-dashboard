@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
 import { Trophy, Medal, Users, ChevronRight, ExternalLink } from 'lucide-react';
 import { useF1 } from '../lib/dataContext';
-import { SectionHeading, Badge, Stat, DriverPortrait, TeamLogo, EmptyState } from '../components/UI';
+import { SectionHeading, Badge, Stat, DriverPortrait, TeamLogo, EmptyState, Img } from '../components/UI';
 import TeamModal from '../components/TeamModal';
-import { asset } from '../lib/assets';
 
 export default function Teams({ tab = 'profiles' }) {
   const { seasonData, navigate } = useF1();
@@ -48,7 +47,7 @@ export default function Teams({ tab = 'profiles' }) {
 
                   <div className="relative my-3 h-28 inset rounded-xl border border-[var(--border)] grid-bg flex items-center justify-center overflow-hidden">
                     <div className="absolute inset-0 opacity-25" style={{ background: `radial-gradient(ellipse at 50% 60%, ${t.color}, transparent 70%)` }} />
-                    {t.car ? <img src={asset(t.car)} alt={`${t.teamName} car`} className="relative max-h-24 object-contain drop-shadow-[0_8px_14px_rgba(0,0,0,.45)]" /> : <span className="muted text-xs">Car render unavailable</span>}
+                    {t.car ? <Img src={t.car} alt={`${t.teamName} car`} fallback={null} className="relative max-h-24 object-contain drop-shadow-[0_8px_14px_rgba(0,0,0,.45)]" /> : <span className="muted text-xs">Car render unavailable</span>}
                   </div>
 
                   <div className="grid grid-cols-4 gap-1.5 inset rounded-lg border border-[var(--border)] py-2 text-center mb-3">

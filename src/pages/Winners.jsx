@@ -75,7 +75,7 @@ export default function Winners({ tab = 'latest' }) {
                     return (
                       <div key={p.driverId} className="inset rounded-xl border border-[var(--border)] p-3 flex items-center gap-4" style={{ borderLeft: `4px solid ${t?.color || 'var(--red)'}` }}>
                         <div className="font-display font-black text-3xl w-10" style={{ color: i === 0 ? 'var(--gold)' : i === 1 ? 'var(--silver)' : 'var(--bronze)' }}>P{i + 1}</div>
-                        <DriverPortrait driver={d || { teamColour: t?.color }} className="w-14 h-16" />
+                        <DriverPortrait driver={{ name: d?.name || p.name, image: d?.image ?? null, teamColour: t?.color }} className="w-14 h-16" />
                         <div className="flex-1 min-w-0">
                           <div className="font-display font-bold uppercase text-base truncate">{d?.name || p.name}</div>
                           <div className="muted text-xs flex items-center gap-2">{t?.logo && <TeamLogo src={t.logo} alt={t.teamName} className="h-4 w-10" />}{t?.shortName || p.teamId || '—'}</div>
@@ -100,7 +100,7 @@ export default function Winners({ tab = 'latest' }) {
                   return (
                     <div key={name} className="inset rounded-lg border border-[var(--border)] p-2.5 flex items-center gap-3">
                       <span className="font-display font-black text-lg w-6" style={{ color: i === 0 ? 'var(--gold)' : 'var(--muted)' }}>{i + 1}</span>
-                      <DriverPortrait driver={d} className="w-9 h-11" glow={false} />
+                      <DriverPortrait driver={{ ...d, name: d?.name || name, teamColour: d?.teamColour || seasonData.constructorStandings.find((t) => t.teamId === d?.teamId)?.color }} className="w-9 h-11" glow={false} />
                       <div className="flex-1 min-w-0 text-sm font-semibold truncate">{name}</div>
                       <Badge tone={i === 0 ? 'gold' : 'neutral'}>{count} WINS</Badge>
                     </div>
@@ -122,7 +122,7 @@ export default function Winners({ tab = 'latest' }) {
                       <td className="font-display font-bold accent">R{String(w.round).padStart(2, '0')}</td>
                       <td className="text-xs font-semibold">{w.raceName}</td>
                       <td className="muted text-xs">{w.country}</td>
-                      <td><div className="flex items-center gap-2"><Img src={w.driverImage} alt={w.winnerName} className="w-7 h-9 object-contain object-bottom rounded" /><span className="text-xs font-bold">{w.winnerName}</span></div></td>
+                      <td><div className="flex items-center gap-2"><DriverPortrait driver={{ name: w.winnerName, image: w.driverImage, teamColour: seasonData.constructorStandings.find((t) => t.teamId === w.teamId)?.color }} className="w-7 h-9" glow={false} /><span className="text-xs font-bold">{w.winnerName}</span></div></td>
                       <td className="text-xs muted flex items-center gap-1.5">{w.teamLogo && <TeamLogo src={w.teamLogo} alt={w.teamName} className="w-9 h-5" />}{w.teamName}</td>
                       <td className="muted text-xs">{fmtDate(w.date)}</td>
                     </tr>
@@ -157,7 +157,7 @@ export default function Winners({ tab = 'latest' }) {
                       <td className="font-display font-bold accent">R{String(w.round).padStart(2, '0')}</td>
                       <td className="text-xs font-semibold">{w.raceName}</td>
                       <td className="muted text-xs">{w.circuitName} · {w.country}</td>
-                      <td><div className="flex items-center gap-2"><Img src={w.driverImage} alt={w.winnerName} className="w-7 h-9 object-contain object-bottom rounded" /><span className="text-xs font-bold">{w.winnerName}</span></div></td>
+                      <td><div className="flex items-center gap-2"><DriverPortrait driver={{ name: w.winnerName, image: w.driverImage, teamColour: seasonData.constructorStandings.find((t) => t.teamId === w.teamId)?.color }} className="w-7 h-9" glow={false} /><span className="text-xs font-bold">{w.winnerName}</span></div></td>
                       <td className="text-xs muted flex items-center gap-1.5">{w.teamLogo && <TeamLogo src={w.teamLogo} alt={w.teamName} className="w-9 h-5" />}{w.teamName}</td>
                       <td className="muted text-xs">{fmtDate(w.date)}</td>
                     </tr>

@@ -101,7 +101,11 @@ export default function Settings() {
               <ExternalLink size={14} className="accent shrink-0" />
             </a>
             <a href={F1API} target="_blank" rel="noreferrer" className="flex items-center justify-between gap-2 p-3 rounded-lg inset border border-[var(--border)] hover:border-[var(--red)] transition">
-              <span><strong>f1api.dev</strong><span className="muted block text-[11px]">Official championship standings, calendars, results &amp; historical winners</span></span>
+              <span><strong>f1api.dev</strong><span className="muted block text-[11px]">Official championship standings, calendars, results &amp; recent winners (2024+)</span></span>
+              <ExternalLink size={14} className="accent shrink-0" />
+            </a>
+            <a href="https://api.jolpi.ca/ergast/f1/" target="_blank" rel="noreferrer" className="flex items-center justify-between gap-2 p-3 rounded-lg inset border border-[var(--border)] hover:border-[var(--red)] transition">
+              <span><strong>Jolpica / Ergast Archive</strong><span className="muted block text-[11px]">Verified historical race winners &amp; podiums (2000–2023)</span></span>
               <ExternalLink size={14} className="accent shrink-0" />
             </a>
             <a href="https://www.formula1.com/en/latest/all.xml" target="_blank" rel="noreferrer" className="flex items-center justify-between gap-2 p-3 rounded-lg inset border border-[var(--border)] hover:border-[var(--red)] transition">

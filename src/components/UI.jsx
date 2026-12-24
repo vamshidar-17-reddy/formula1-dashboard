@@ -40,20 +40,99 @@ export function StatusBadge({ status, live = false }) {
 }
 
 export function Img({ src, alt = '', fallback = FALLBACK_DRIVER, className = '', style, ...rest }) {
-  const [broken, setBroken] = useState(false);
-  useEffect(() => { setBroken(false); }, [src]);
-  const finalSrc = (!src || broken) ? fallback : asset(src);
-  if (!finalSrc) return null;
-  return <img src={finalSrc} alt={alt} loading="lazy" className={className} style={style} onError={() => setBroken(true)} {...rest} />;
+  const [source, setSource] = useState(() => asset(src));
+  const [status, setStatus] = useState('loading');
+  const [usedFallback, setUsedFallback] = useState(false);
+  const imgRef = React.useRef(null);
+
+  useEffect(() => {
+    setSource(asset(src));
+    setStatus('loading');
+    setUsedFallback(false);
+  }, [src]);
+
+  // Cached broken images can finish before React attaches onError.
+  useEffect(() => {
+    const el = imgRef.current;
+    if (el?.complete) setStatus(el.naturalWidth ? 'loaded' : 'error');
+  }, [source]);
+
+  if (!source) return null;
+  const handleError = () => {
+    if (!usedFallback && fallback) {
+      setSource(asset(fallback));
+      setUsedFallback(true);
+      setStatus('loading');
+    } else {
+      setSource(null);
+      setStatus('error');
+    }
+  };
+  if (!source) return null;
+  return (
+    <img
+      ref={imgRef}
+      src={source}
+      alt={alt}
+      loading="lazy"
+      decoding="async"
+      data-fallback={usedFallback ? 'true' : undefined}
+      onLoad={() => setStatus('loaded')}
+      onError={handleError}
+      className={`${className} ${status === 'loading' ? 'opacity-0' : 'opacity-100'} transition-opacity duration-200`}
+      style={{ background: status === 'loading' ? 'var(--surface-3)' : undefined, ...style }}
+      {...rest}
+    />
+  );
+}
+
+export function driverInitials(name) {
+  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return 'F1';
+  return (parts[0][0] + (parts.length > 1 ? parts.at(-1)[0] : '')).toUpperCase();
 }
 
 export function DriverPortrait({ driver, className = 'w-16 h-20', glow = true, style }) {
   const color = driver?.teamColour || 'var(--red)';
+  const name = driver?.name || 'Driver';
+  const [status, setStatus] = useState('loading');
+  const [src, setSrc] = useState(() => asset(driver?.image));
+  const imgRef = React.useRef(null);
+
+  useEffect(() => {
+    setSrc(asset(driver?.image));
+    setStatus(driver?.image ? 'loading' : 'error');
+  }, [driver?.image]);
+
+  useEffect(() => {
+    const el = imgRef.current;
+    if (src && el?.complete) setStatus(el.naturalWidth ? 'loaded' : 'error');
+  }, [src]);
+
+  const showFallback = !src || status === 'error';
   return (
     <div className={`relative shrink-0 flex items-end justify-center overflow-hidden rounded-lg ${className}`}
-      style={{ background: `linear-gradient(160deg, ${color}22, rgba(0,0,0,.35) 65%)`, border: `1px solid ${color}33`, ...style }}>
+      style={{ background: `linear-gradient(160deg, ${color}28, rgba(0,0,0,.55) 70%)`, border: `1px solid ${color}44`, ...style }}>
+      {showFallback ? (
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-0.5" aria-label={`${name} portrait unavailable`}>
+          <span className="font-display font-black tracking-tight leading-none" style={{ color, fontSize: 'clamp(14px, 1.6vw, 34px)' }}>
+            {driverInitials(name)}
+          </span>
+          {driver?.number != null && <span className="font-num text-[10px] font-bold text-white/70">#{driver.number}</span>}
+        </div>
+      ) : (
+        <img
+          ref={imgRef}
+          src={src}
+          alt={`${name} portrait`}
+          loading="lazy"
+          decoding="async"
+          onLoad={() => setStatus('loaded')}
+          onError={() => setStatus('error')}
+          className={`w-full h-full object-cover object-top transition-opacity duration-200 ${status === 'loading' ? 'opacity-0 skeleton' : 'opacity-100'}`}
+        />
+      )}
       {glow && <div className="absolute inset-x-0 bottom-0 h-1" style={{ background: color }} />}
-      <Img src={driver?.image} alt={driver?.name || 'Driver'} className="w-full h-full object-contain object-bottom drop-shadow-[0_6px_10px_rgba(0,0,0,.45)] translate-y-1" />
     </div>
   );
 }

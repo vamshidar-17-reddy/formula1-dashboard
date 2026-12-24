@@ -37,7 +37,7 @@ export default function Home() {
     <div className="space-y-7 animate-fade-up">
       {/* HERO */}
       <section className="panel relative overflow-hidden min-h-[340px] sm:min-h-[410px] flex items-end">
-        <img src={heroImg} alt="Formula 1 racing" className="absolute inset-0 w-full h-full object-cover opacity-55" />
+        <Img src={heroImg} alt="Formula 1 racing" fallback={null} className="absolute inset-0 w-full h-full object-cover opacity-55" />
         <div className="absolute inset-0 hero-gradient" />
         <div className="absolute top-0 inset-x-0 h-1 red-bar z-10" />
         <div className="relative z-10 w-full p-6 sm:p-9 lg:p-11 grid grid-cols-1 lg:grid-cols-[1.25fr_.75fr] gap-8 items-end">

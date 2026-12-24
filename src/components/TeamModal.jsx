@@ -1,7 +1,6 @@
 import React from 'react';
 import { Trophy, Medal, Users, ExternalLink } from 'lucide-react';
-import { Modal, Badge, Stat, DriverPortrait, TeamLogo } from './UI';
-import { asset } from '../lib/assets';
+import { Modal, Badge, Stat, DriverPortrait, TeamLogo, Img } from './UI';
 
 export default function TeamModal({ team, onClose }) {
   if (!team) return null;
@@ -26,7 +25,7 @@ export default function TeamModal({ team, onClose }) {
               {team.wikipedia && <a href={team.wikipedia} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 accent text-xs font-semibold hover:underline">Wikipedia <ExternalLink size={12} /></a>}
             </div>
             <div className="relative flex justify-center">
-              {team.car ? <img src={asset(team.car)} alt={`${team.teamName} car`} className="max-h-44 w-auto object-contain drop-shadow-[0_14px_24px_rgba(0,0,0,.5)]" />
+              {team.car ? <Img src={team.car} alt={`${team.teamName} car`} fallback={null} className="max-h-44 w-auto object-contain drop-shadow-[0_14px_24px_rgba(0,0,0,.5)]" />
                 : <div className="muted text-sm">Car render unavailable</div>}
             </div>
           </div>

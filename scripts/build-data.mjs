@@ -12,6 +12,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -28,7 +29,7 @@ for (const d of ['drivers', 'teams', 'cars', 'circuits', 'flags', 'hero', 'news'
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function getJson(url, { cacheKey, ttl = 7 * 24 * 3600 * 1000, retries = 3 } = {}) {
+async function getJson(url, { cacheKey, ttl = 7 * 24 * 3600 * 1000, retries = 4 } = {}) {
   const key = cacheKey || url.replace(/[^a-z0-9]/gi, '_').slice(0, 180);
   const file = path.join(CACHE, `${key}.json`);
   if (fs.existsSync(file)) {
@@ -38,7 +39,7 @@ async function getJson(url, { cacheKey, ttl = 7 * 24 * 3600 * 1000, retries = 3 
   for (let attempt = 0; attempt < retries; attempt++) {
     try {
       const res = await fetch(url, {
-        headers: { 'User-Agent': 'Formula1-Dashboard/1.0 (public F1 data aggregator)', Accept: 'application/json' },
+        headers: { 'User-Agent': 'Mozilla/5.0 (compatible; Formula1-Dashboard/1.0)', Accept: 'application/json' },
         signal: AbortSignal.timeout(30000),
       });
       if (res.status === 429) {
@@ -55,7 +56,7 @@ async function getJson(url, { cacheKey, ttl = 7 * 24 * 3600 * 1000, retries = 3 
         console.warn(`  ! failed ${url}: ${err.message}`);
         return null;
       }
-      await sleep(1200 * (attempt + 1));
+      await sleep(2000 * (attempt + 1));
     }
   }
   return null;
@@ -83,7 +84,73 @@ async function download(url, dest) {
   return null;
 }
 
-const slug = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const md5 = (buf) => crypto.createHash('md5').update(buf).digest('hex');
+
+/** Cached HTML fetch (used for official formula1.com driver roster cards). */
+async function getText(url, { cacheKey, ttl = 7 * 24 * 3600 * 1000 } = {}) {
+  const file = path.join(CACHE, `${cacheKey}.html`);
+  if (fs.existsSync(file) && Date.now() - fs.statSync(file).mtimeMs < ttl) {
+    return fs.readFileSync(file, 'utf8');
+  }
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const res = await fetch(url, {
+        headers: { 'User-Agent': 'Mozilla/5.0 (compatible; Formula1-Dashboard/1.0)' },
+        signal: AbortSignal.timeout(30000),
+      });
+      if (!res.ok) throw new Error(`${res.status}`);
+      const text = await res.text();
+      fs.writeFileSync(file, text);
+      return text;
+    } catch (err) {
+      if (attempt === 2) {
+        console.warn(`  ! HTML failed ${url}: ${err.message}`);
+        return fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
+      }
+      await sleep(1200);
+    }
+  }
+  return '';
+}
+
+async function fetchImageBytes(url) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(25000) });
+      if (!res.ok) throw new Error(`${res.status}`);
+      const buf = Buffer.from(await res.arrayBuffer());
+      if (buf.length < 1000) throw new Error('empty or tiny image');
+      return buf;
+    } catch (err) {
+      if (attempt === 2) { console.warn(`  ! photo failed ${url}: ${err.message}`); return null; }
+      await sleep(600);
+    }
+  }
+  return null;
+}
+
+function imageDimensions(buf) {
+  if (buf.slice(1, 4).toString() === 'PNG') return { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) };
+  if (buf.slice(0, 4).toString() === 'RIFF' && buf.slice(8, 12).toString() === 'WEBP') {
+    const chunk = buf.slice(12, 16).toString();
+    if (chunk === 'VP8X') return { w: 1 + buf.readUIntLE(24, 3), h: 1 + buf.readUIntLE(27, 3) };
+    if (chunk === 'VP8 ') return { w: buf.readUInt16LE(26) & 0x3fff, h: buf.readUInt16LE(28) & 0x3fff };
+    if (chunk === 'VP8L') { const v = buf.readUInt32LE(21); return { w: 1 + (v & 0x3fff), h: 1 + ((v >> 14) & 0x3fff) }; }
+  }
+  if (buf[0] === 0xff && buf[1] === 0xd8) {
+    let i = 2;
+    while (i < buf.length - 9) {
+      if (buf[i] !== 0xff) break;
+      const marker = buf[i + 1];
+      const len = buf.readUInt16BE(i + 2);
+      if ([0xc0, 0xc1, 0xc2].includes(marker)) return { w: buf.readUInt16BE(i + 7), h: buf.readUInt16BE(i + 5) };
+      i += 2 + len;
+    }
+  }
+  return null;
+}
+
+const slug = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const normTeamKey = (s) => String(s || '').toLowerCase().replace(/[\s-]+/g, '_').replace(/[^a-z0-9_]/g, '');
 const TEAM_ALIAS = {
   redbull: 'red_bull', redbullracing: 'red_bull', red_bull_racing: 'red_bull',
@@ -93,13 +160,6 @@ const TEAM_ALIAS = {
   mclaren: 'mclaren', mercedes: 'mercedes', ferrari: 'ferrari', alpine: 'alpine', williams: 'williams',
 };
 const teamKey = (s) => TEAM_ALIAS[normTeamKey(s)] || normTeamKey(s);
-// f1api.dev teamId -> formula1.com media URL slug
-const MEDIA_TEAM = {
-  mercedes: 'mercedes', ferrari: 'ferrari', red_bull: 'redbullracing',
-  mclaren: 'mclaren', rb: 'racingbulls', racingbulls: 'racingbulls',
-  alpine: 'alpine', haas: 'haasf1team', audi: 'audi', williams: 'williams',
-  aston_martin: 'astonmartin', cadillac: 'cadillac',
-};
 // OpenF1 circuit_short_name -> downloaded circuit map filename slug
 const CIRCUIT_ALIAS = {
   miami: 'miami', 'gilles-villeneuve': 'montreal', montreal: 'montreal',
@@ -197,24 +257,160 @@ const lastRaceSession = of1Sessions2026.filter((s) => s.session_name === 'Race')
 const of1Drivers = lastRaceSession
   ? (await getJson(`${OPENF1}/drivers?session_key=${lastRaceSession.session_key}`, { cacheKey: `of1_drivers_${lastRaceSession.session_key}` })) || []
   : [];
-await download('https://media.formula1.com/image/upload/c_lfill,w_380/q_auto/d_common:f1:2026:fallback:driver:2026fallbackdriverright.webp', path.join(IMG_DIR, 'drivers', 'fallback-driver.webp'));
-console.log(`Downloading ${of1Drivers.length} official 2026 driver headshots...`);
-const driverImageMap = new Map();
-for (const d of of1Drivers) {
-  if (d.headshot_url) {
-    const local = await download(d.headshot_url, path.join(IMG_DIR, 'drivers', `${slug(d.full_name)}.png`));
-    if (local) driverImageMap.set(slug(d.full_name), local);
+// ---------- 4. VERIFIED OFFICIAL DRIVER PHOTO LIBRARY ----------
+// Root-cause fix for wrong/duplicate driver photographs:
+//   * Never guess Cloudinary asset paths. Parse the exact 2026 driver cards from
+//     formula1.com/en/drivers (official driver name + exact portrait URL) and crop a
+//     face-centred 720x720 square.
+//   * Cross-check with OpenF1 840x840 headshots and f1api.dev 1920x1920 driver photos.
+//   * Reject generic fallback images and reject ANY hash already assigned to a different
+//     driver, so no driver can ever wear another driver's photograph.
+console.log('\nBuilding verified official driver photo library...');
+const PHOTO_DIR = path.join(IMG_DIR, 'drivers');
+for (const sub of ['2026', 'headshots', 'archive']) fs.mkdirSync(path.join(PHOTO_DIR, sub), { recursive: true });
+
+const GENERIC_HASHES = new Set();
+for (const fallbackUrl of [
+  'https://media.formula1.com/image/upload/c_lfill,w_380/q_auto/d_common:f1:2026:fallback:driver:2026fallbackdriverright.webp',
+  'https://media.formula1.com/d_driver_fallback_image.png/content/dam/fom-website/drivers/2024Drivers/fallback.jpg.img.1920.medium.jpg',
+]) {
+  const b = await fetchImageBytes(fallbackUrl);
+  if (b) GENERIC_HASHES.add(md5(b));
+}
+const claimedHashes = new Map(); // md5 -> driver identity
+const photoByName = new Map();   // name / surname slug -> local path
+const photoByDriverId = new Map(); // f1api driverId -> local path
+const archiveSeasonPhoto = new Map(); // `${year}:${driverId}` -> local path
+
+function registerPhoto(buf, url, ownerKey, nameKeys = [], { allowOwnerReuse = false } = {}) {
+  if (!buf || isGeneric(buf, url)) return null;
+  const h = md5(buf);
+  const dim = imageDimensions(buf);
+  if (!dim || dim.w < 500 || dim.h < 500) return null;
+  if (claimedHashes.has(h)) {
+    if (!(allowOwnerReuse && claimedHashes.get(h) === ownerKey)) return null;
+  } else claimedHashes.set(h, ownerKey);
+  const local = nameKeys.length ? path.relative(PUBLIC, path.join(PHOTO_DIR, ...nameKeys)).replace(/\\/g, '/') : null;
+  return { local, hash: h };
+}
+function isGeneric(buf, url) {
+  if (!buf) return true;
+  // Only the final filename signals a fallback — `d_driver_fallback_image.png` is
+  // the official AEM CDN route prefix used by real driver portraits too.
+  const fileName = String(url || '').split('/').pop().split('?')[0];
+  if (/fallback/i.test(fileName)) return true;
+  if (GENERIC_HASHES.has(md5(buf))) return true;
+  const dim = imageDimensions(buf);
+  return !!dim && (dim.w < 500 || dim.h < 500); // OpenF1 412x412 generic placeholder
+}
+function savePhoto(buf, url, subDir, fileName, ownerKey, aliases = [], opts) {
+  const reg = registerPhoto(buf, url, ownerKey, [subDir, fileName], opts);
+  if (!reg) return null;
+  const dest = path.join(PHOTO_DIR, subDir, fileName);
+  if (!fs.existsSync(dest)) fs.writeFileSync(dest, buf);
+  const local = path.relative(PUBLIC, dest).replace(/\\/g, '/');
+  for (const alias of aliases.filter(Boolean)) {
+    if (!photoByName.has(alias)) photoByName.set(alias, local);
   }
-  // 2026 team-kit portrait from formula1.com (uses canonical media team slug)
-  const mediaTeam = MEDIA_TEAM[teamKey(d.team_name)];
-  const code = (d.name_acronym || '').toLowerCase();
-  if (mediaTeam && code) {
-    const kitUrl = `https://media.formula1.com/image/upload/c_lfill,w_380/q_auto/d_common:f1:2026:fallback:driver:2026fallbackdriverright.webp/v1740000001/common/f1/2026/${mediaTeam}/${code}01/2026${mediaTeam.replace(/-/g, '')}${code}01right.webp`;
-    const kitImg = await download(kitUrl, path.join(IMG_DIR, 'drivers', `${code}-2026.webp`));
-    if (kitImg) driverImageMap.set(`kit:${code}`, kitImg);
+  return local;
+}
+
+// 4a. Official 2026 face-centred driver portraits from formula1.com/en/drivers
+const rosterHtml = await getText('https://www.formula1.com/en/drivers', { cacheKey: 'f1_drivers_roster_html' });
+const rosterCards = rosterHtml.split(/(?=<a [^>]*data-f1rd-a7s-click="driver_card_click")/).slice(1);
+const official2026 = new Map(); // slug(name) -> local path
+for (const card of rosterCards) {
+  const ctx = card.match(/data-f1rd-a7s-context="([^"]+)"/)?.[1]?.replace(/&quot;/g, '"');
+  let name = null;
+  try { name = JSON.parse(Buffer.from(ctx || '', 'base64').toString('utf8')).driverName; } catch {}
+  const url = card.match(/(https:\/\/media\.formula1\.com\/image\/upload\/c_lfill,w_440[^\s"'<>\\]+\.webp)/)?.[1];
+  if (!name || !url) continue;
+  const faceUrl = url.replace(
+    'c_lfill,w_440/q_auto/d_common:f1:2026:fallback:driver:2026fallbackdriverright.webp/',
+    'c_fill,w_720,h_720,g_face/q_auto/',
+  );
+  const key = slug(name);
+  const dest = path.join(PHOTO_DIR, '2026', `${key}.webp`);
+  const buf = fs.existsSync(dest) ? fs.readFileSync(dest) : await fetchImageBytes(faceUrl);
+  if (!buf) continue;
+  const local = savePhoto(buf, faceUrl, '2026', `${key}.webp`, `2026:${key}`, [key]);
+  if (local) official2026.set(key, local);
+}
+console.log(`  official 2026 portraits: ${official2026.size} verified unique`);
+
+// 4b. OpenF1 high-resolution (840x840) headshots — independent official source
+let of1Headshots = 0;
+for (const d of of1Drivers) {
+  const url = d.headshot_url?.replace('.transform/1col/image.png', '');
+  if (!url) continue;
+  const key = slug(d.full_name);
+  const dest = path.join(PHOTO_DIR, 'headshots', `${key}.png`);
+  const buf = fs.existsSync(dest) ? fs.readFileSync(dest) : await fetchImageBytes(url);
+  if (!buf || isGeneric(buf, url)) continue;
+  const reg = registerPhoto(buf, url, `of1:${key}`);
+  if (!reg) continue;
+  if (!fs.existsSync(dest)) fs.writeFileSync(dest, buf);
+  const local = path.relative(PUBLIC, dest).replace(/\\/g, '/');
+  if (!photoByName.has(key)) photoByName.set(key, local);
+  of1Headshots++;
+}
+console.log(`  OpenF1 headshots: ${of1Headshots} verified unique`);
+
+// 4c. f1api.dev historical driver portraits (1920x1920) per season
+const archiveByDriverId = new Map();
+let archiveCount = 0;
+for (let y = 2021; y <= 2026; y++) {
+  const dc = (await getJson(`${F1API}/${y}/drivers-championship?limit=50`, { cacheKey: `f1_dc_${y}` })) || {};
+  for (const row of dc.drivers_championship || []) {
+    const url = row.driver?.image;
+    if (!url || /fallback\.jpg/i.test(url)) continue;
+    const owner = `api:${row.driverId}`;
+    const fileName = `${y}-${row.driverId}.jpg`;
+    const dest = path.join(PHOTO_DIR, 'archive', fileName);
+    const buf = fs.existsSync(dest) ? fs.readFileSync(dest) : await fetchImageBytes(url);
+    if (!buf || isGeneric(buf, url)) continue;
+    const h = md5(buf);
+    const alreadyOwned = archiveByDriverId.get(row.driverId);
+    if (alreadyOwned && claimedHashes.get(h) === owner) {
+      archiveSeasonPhoto.set(`${y}:${row.driverId}`, alreadyOwned);
+      continue;
+    }
+    const reg = registerPhoto(buf, url, owner, ['archive', fileName], { allowOwnerReuse: true });
+    if (!reg) continue;
+    if (!fs.existsSync(dest)) fs.writeFileSync(dest, buf);
+    const local = path.relative(PUBLIC, dest).replace(/\\/g, '/');
+    archiveSeasonPhoto.set(`${y}:${row.driverId}`, local);
+    if (!archiveByDriverId.has(row.driverId)) archiveByDriverId.set(row.driverId, local);
+    if (!photoByDriverId.has(row.driverId)) photoByDriverId.set(row.driverId, local);
+    const full = slug(`${row.driver?.name || ''} ${row.driver?.surname || ''}`);
+    if (!photoByName.has(full)) photoByName.set(full, local);
+    archiveCount++;
   }
 }
-const DRIVER_FALLBACK = '/images/drivers/fallback-driver.svg';
+console.log(`  archived season portraits: ${archiveCount} unique (${archiveByDriverId.size} drivers)`);
+
+// Link official 2026 portraits to stable f1api.dev driverIds
+const dc2026 = (await getJson(`${F1API}/2026/drivers-championship?limit=50`, { cacheKey: 'f1_dc_2026' })) || {};
+const NAME_ALIASES = {
+  'alex-albon': 'alexander-albon',
+  'andrea-kimi-antonelli': 'kimi-antonelli',
+};
+for (const row of dc2026.drivers_championship || []) {
+  const full = slug(`${row.driver?.name || ''} ${row.driver?.surname || ''}`);
+  const alias = NAME_ALIASES[full];
+  const local = official2026.get(full) || official2026.get(alias) || photoByName.get(full) || photoByName.get(alias);
+  // 2026 official face-cropped portraits take priority over older archive photos.
+  if (local) {
+    photoByDriverId.set(row.driverId, local);
+    if (alias && official2026.has(alias)) photoByName.set(full, local);
+  }
+}
+fs.writeFileSync(path.join(PHOTO_DIR, 'photo-index.json'), JSON.stringify({
+  generatedAt: new Date().toISOString(),
+  sources: ['https://www.formula1.com/en/drivers', `${OPENF1}/drivers`, `${F1API}/{year}/drivers-championship`],
+  byDriverId: Object.fromEntries(photoByDriverId),
+  byName: Object.fromEntries(photoByName),
+}, null, 2));
 const of1ByCode = new Map(of1Drivers.filter((x) => x.name_acronym).map((x) => [x.name_acronym.toUpperCase(), x]));
 
 // ---------- 5. F1 API: 2026 championship, calendar, teams ----------
@@ -385,15 +581,16 @@ for (const year of SEASONS) {
     const d = row.driver || {};
     const of1 = year === 2026 ? matchOf1(d, row) : null;
     const s = stats[row.driverId] || { podiums: 0, wins: 0, poles: 0, pointFinishes: 0, bestFinish: null, finishes: [] };
-    const localName = of1 ? slug(of1.full_name) : slug(`${d.name} ${d.surname}`);
-    const kitDriver = of1 && driverImageMap.get(`kit:${(of1.name_acronym || '').toLowerCase()}`);
-    const headshot = driverImageMap.get(localName) || driverImageMap.get(slug(d.surname))
-      || (d.shortName ? driverImageMap.get(`kit:${d.shortName.toLowerCase()}`) : null);
-    let archivePhoto = null;
-    if (!kitDriver && !headshot && d.image && d.image.startsWith('https://media.formula1.com') && !d.image.includes('fallback.jpg')) {
-      archivePhoto = await download(d.image, path.join(IMG_DIR, 'drivers', `${year}-${row.driverId}.jpg`));
-    }
-    const image = (kitDriver || headshot || archivePhoto || DRIVER_FALLBACK) || DRIVER_FALLBACK;
+    const apiFullName = slug(`${d.name || ''} ${d.surname || ''}`);
+    const of1FullName = of1 ? slug(of1.full_name) : null;
+    // Exact identity only (driverId or full name) — never match by surname or code alone.
+    const apiAlias = NAME_ALIASES[apiFullName];
+    const image = (year === 2026
+      ? official2026.get(of1FullName) || official2026.get(apiFullName) || official2026.get(apiAlias)
+        || photoByDriverId.get(row.driverId) || photoByName.get(of1FullName) || photoByName.get(apiFullName)
+      : archiveSeasonPhoto.get(`${year}:${row.driverId}`) || archiveByDriverId.get(row.driverId)
+        || photoByName.get(apiFullName) || photoByName.get(apiAlias)
+    ) || null;
     const prevRank = roundBeforeLast
       ? (pointsBeforeLast[row.driverId] || (row.points > 0 ? 99 : row.position))
       : (prevStandings.get(row.driverId) || row.position);
@@ -538,15 +735,64 @@ for (let y = 2026; y >= 2000; y--) {
       teamId: r.teamWinner?.teamId,
       teamName: r.teamWinner?.teamName,
       teamLogo: TEAM_META[teamKey(r.teamWinner?.teamId)]?.localLogo || null,
-      driverImage: driverImageMap.get(slug(`${r.winner.name} ${r.winner.surname}`))
-        || driverImageMap.get(slug(r.winner.surname))
-        || (of1ByCode.get(r.winner.shortName?.toUpperCase()) ? driverImageMap.get(`kit:${r.winner.shortName.toLowerCase()}`) : null)
-        || DRIVER_FALLBACK,
+      driverImage: photoByDriverId.get(r.winner.driverId)
+        || photoByName.get(slug(`${r.winner.name || ''} ${r.winner.surname || ''}`))
+        || null,
     }));
   await sleep(100);
 }
+// 7b. f1api.dev only publishes race winners for 2024+. Backfill 2000-2023 from
+// Jolpica/Ergast (official-classification archive), paginating 100 results at a time.
+const JOLPICA = 'https://api.jolpi.ca/ergast/f1';
+for (let y = 2023; y >= 2000; y--) {
+  // Always merge cached Jolpica pages — idempotent and fills any pages missed on an earlier run.
+  const raceMap = new Map(historicalWinners[y].map((w) => [Number(w.round), w]));
+  let offset = 0;
+  let total = 0;
+  for (let page = 0; page < 10; page++) {
+    const url = `${JOLPICA}/${y}/results.json?limit=100&offset=${offset}`;
+    const data = await getJson(url, { cacheKey: `jolpica_results_${y}_${offset}`, ttl: 30 * 24 * 3600 * 1000 });
+    const races = data?.MRData?.RaceTable?.Races || [];
+    total = Number(data?.MRData?.total || 0);
+    for (const r of races) {
+      const winner = (r.Results || []).find((x) => x.position === '1');
+      if (!winner) continue;
+      raceMap.set(Number(r.round), {
+        round: Number(r.round),
+        raceId: `${r.raceName}_${y}`,
+        raceName: r.raceName,
+        country: r.Circuit?.Location?.country,
+        circuitName: r.Circuit?.circuitName,
+        date: `${r.date || ''}${r.time ? `T${r.time}` : ''}`,
+        winnerId: winner.Driver?.driverId,
+        winnerName: `${winner.Driver?.givenName || ''} ${winner.Driver?.familyName || ''}`.trim(),
+        winnerNumber: Number(winner.Driver?.permanentNumber) || null,
+        winnerShort: winner.Driver?.code,
+        teamId: winner.Constructor?.constructorId,
+        teamName: winner.Constructor?.name,
+        teamLogo: TEAM_META[teamKey(winner.Constructor?.constructorId)]?.localLogo || null,
+        driverImage: photoByDriverId.get(winner.Driver?.driverId)
+          || photoByName.get(slug(`${winner.Driver?.givenName || ''} ${winner.Driver?.familyName || ''}`))
+          || null,
+        podium: (r.Results || []).filter((x) => ['1', '2', '3'].includes(x.position)).map((x) => ({
+          position: Number(x.position),
+          driverId: x.Driver?.driverId,
+          name: `${x.Driver?.givenName || ''} ${x.Driver?.familyName || ''}`.trim(),
+          teamId: x.Constructor?.constructorId,
+          teamName: x.Constructor?.name,
+        })),
+      });
+    }
+    offset += 100;
+    if (offset >= total || !races.length) break;
+    await sleep(350);
+  }
+  historicalWinners[y] = [...raceMap.values()].sort((a, b) => a.round - b.round);
+  console.log(`  Jolpica ${y}: ${historicalWinners[y].length} winners`);
+  await sleep(350);
+}
 fs.writeFileSync(path.join(DATA_DIR, 'historical-winners.json'), JSON.stringify({
-  generatedAt: new Date().toISOString(), source: F1API, seasons: historicalWinners,
+  generatedAt: new Date().toISOString(), source: F1API, archiveSource: JOLPICA, seasons: historicalWinners,
 }));
 
 // ---------- 8. Official F1 news RSS ----------

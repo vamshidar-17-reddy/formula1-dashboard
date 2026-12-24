@@ -7,7 +7,6 @@ import { fetchJson } from '../lib/api';
 import { SectionHeading, Badge, StatusBadge, DriverPortrait, Stat, EmptyState, RefreshButton, Skeleton } from '../components/UI';
 import { ChartBox, ChartTooltip, axisStyle, gridStyle } from '../components/Charts';
 import { fmtDateTime, fmtLap, fmtUtc } from '../lib/format';
-import { FALLBACK_DRIVER } from '../lib/assets';
 
 const TABS = [
   { id: 'positions', label: 'Positions', icon: Flag },
@@ -49,7 +48,7 @@ export default function LiveTiming() {
   }, [seasonData]);
 
   const driverInfo = useCallback((num) => driverByNumber.get(Number(num)) || ({
-    name: `Driver #${num}`, shortName: `#${num}`, number: num, image: FALLBACK_DRIVER, teamColour: '#e8002d',
+    name: `Driver #${num}`, shortName: `#${num}`, number: num, image: null, teamColour: '#e8002d',
   }), [driverByNumber]);
 
   const pollLive = useCallback(async (sessionKey) => {

@@ -1,6 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { loadBundled, checkLiveSession, syncSeasonFromApi, fetchLiveNews } from './api';
-import { FALLBACK_DRIVER } from './assets';
 
 const DataContext = createContext(null);
 const STORE = 'f1dash:prefs:v1';
@@ -116,7 +115,7 @@ export function DataProvider({ children }) {
             shortName: old.shortName || row.driver?.shortName,
             number: old.number ?? row.driver?.number ?? null,
             nationality: old.nationality || row.driver?.nationality || null,
-            image: old.image || FALLBACK_DRIVER,
+            image: old.image ?? null,
             flag: old.flag || null,
             podiums: old.podiums ?? 0, poles: old.poles ?? 0,
           };

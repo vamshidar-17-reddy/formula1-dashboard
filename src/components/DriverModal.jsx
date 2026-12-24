@@ -1,9 +1,8 @@
 import React, { useMemo } from 'react';
 import { Trophy, Flag, Medal, Gauge, MapPin, Calendar, ExternalLink } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
-import { Modal, DriverPortrait, Badge, Stat, ChangeIndicator } from './UI';
+import { Modal, DriverPortrait, Badge, Stat, ChangeIndicator, Img } from './UI';
 import { ChartTooltip, axisStyle, gridStyle } from './Charts';
-import { asset } from '../lib/assets';
 import { fmtDate, fmtLap, ordinal } from '../lib/format';
 
 export default function DriverModal({ driver, season, calendar, onClose }) {
@@ -30,7 +29,7 @@ export default function DriverModal({ driver, season, calendar, onClose }) {
           </div>
           <div className="panel p-4 space-y-2.5 text-xs">
             <div className="flex justify-between gap-2"><span className="muted">Team</span><span className="font-semibold text-right">{driver.teamName || '—'}</span></div>
-            {team?.logo && <div className="flex justify-center py-1"><img src={asset(team.logo)} alt={team.teamName} className="h-7 object-contain" /></div>}
+            {team?.logo && <div className="flex justify-center py-1"><Img src={team.logo} alt={team.teamName} fallback={null} className="h-7 object-contain" /></div>}
             <div className="flex justify-between gap-2"><span className="muted">Championship</span><span className="font-bold">P{driver.position} <ChangeIndicator change={driver.change} /></span></div>
             {driver.birthday && <div className="flex justify-between gap-2"><span className="muted">Born</span><span>{fmtDate(driver.birthday)}</span></div>}
             {driver.wikipedia && <a href={driver.wikipedia} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 pt-1 accent hover:underline font-semibold">Wikipedia <ExternalLink size={12} /></a>}
