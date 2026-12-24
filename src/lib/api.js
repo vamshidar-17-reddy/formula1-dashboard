@@ -46,7 +46,8 @@ export async function fetchJson(url, { key = url, ttl = 10 * 60 * 1000, timeout 
 }
 
 export async function loadBundled(name) {
-  const res = await fetch(asset(`data/${name}`));
+  const version = typeof __F1_BUILD_ID__ === 'string' ? __F1_BUILD_ID__ : 'dev';
+  const res = await fetch(`${asset(`data/${name}`)}?v=${encodeURIComponent(version)}`);
   if (!res.ok) throw new Error(`Bundled data ${name} unavailable`);
   return res.json();
 }
