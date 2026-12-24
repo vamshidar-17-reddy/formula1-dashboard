@@ -45,7 +45,17 @@ npm run data:build
 
 ## Deploy to GitHub Pages
 
-The repository includes `.github/workflows/deploy.yml`. Pushing to `main` (or running the workflow manually) builds with the correct `base` path and publishes to GitHub Pages automatically. Hash-based navigation (`#/drivers`, `#/live`, …) ensures every section works without server rewrites.
+Live site: **https://vamshidar-17-reddy.github.io/formula1-dashboard/**
+
+The built site is published on the `gh-pages` branch, which is configured as the GitHub Pages source. After making changes, republish with:
+
+```bash
+npm run deploy:pages
+```
+
+This builds with `GITHUB_ACTIONS=true` (so Vite uses the `/formula1-dashboard/` base path), copies `dist/`, and force-pushes it to `gh-pages`. Hash-based navigation (`#/drivers`, `#/live`, …) ensures every section works without server rewrites.
+
+An optional GitHub Actions workflow template is included at `scripts/github-pages.workflow.example`; copy it to `.github/workflows/deploy.yml` if you want automatic deploys on push to `main` (requires a GitHub token with `workflow` scope to commit that file).
 
 ## Project layout
 
